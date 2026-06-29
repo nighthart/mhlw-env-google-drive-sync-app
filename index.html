@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>厚労省・環境省 部局配置学習アプリ</title>
+  <style>
+    :root{--bg:#f7f7f4;--card:#fff;--text:#172033;--muted:#667085;--accent:#1f6f78;--accent2:#7a3e2d;--ok:#176b3a;--bad:#b42318;--line:#d9ded7}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+    header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px}
+    h1{font-size:18px;margin:0 0 6px}.sub{font-size:12px;color:var(--muted);line-height:1.5} main{max-width:980px;margin:0 auto;padding:14px}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 6px;font-weight:700;color:var(--text)}.tab.active{background:var(--accent);color:#fff}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0;box-shadow:0 4px 16px rgba(16,24,40,.04)}
+    input,textarea,button,select{font:inherit} input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff} button{border:0;border-radius:8px;padding:12px 14px;background:var(--accent);color:#fff;font-weight:700}.btn2{background:#e8f3f1;color:#145c63}.danger{background:#fce8e5;color:var(--bad)}.ok{background:#e7f6ed;color:var(--ok)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid{display:grid;gap:10px}.meta{color:var(--muted);font-size:13px}.big{font-size:clamp(22px,4vw,32px);font-weight:800;margin:12px 0;line-height:1.35}.pill{display:inline-block;background:#e8f3f1;color:#145c63;border-radius:999px;padding:4px 9px;font-size:12px;margin:2px}.pill.env{background:#eef3df;color:#415719}.pill.mhlw{background:#f6e7df;color:#7a3e2d}.answer{border:1px solid var(--line);background:#fff;color:var(--text);width:100%;text-align:left;margin:6px 0}.hidden{display:none!important}.listitem{border-bottom:1px solid var(--line);padding:12px 0}.listitem:last-child{border-bottom:0}.small{font-size:12px}.status{white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:10px;color:#475467}.toolbar{display:grid;grid-template-columns:1fr 150px;gap:10px}.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.plan{border:1px solid var(--line);background:#fff;border-radius:8px;overflow:hidden}.plan img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#eee}.plan b{display:block;padding:10px 10px 4px}.plan .meta{padding:0 10px 10px}.viewer img{width:100%;max-height:78vh;object-fit:contain;background:#eee;border:1px solid var(--line);border-radius:8px}.source{border-left:4px solid var(--accent);padding-left:10px}
+    @media(max-width:640px){.tabs{grid-template-columns:repeat(3,1fr)}.toolbar,.row{grid-template-columns:1fr}.plans{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<header><h1>厚労省・環境省 部局配置学習アプリ</h1><div class="sub" id="syncStatus">PDF反映版：階別部局データと配置図画像を収録</div></header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-view="cardView">カード</button><button class="tab" data-view="quizView">クイズ</button><button class="tab" data-view="searchView">検索</button><button class="tab" data-view="planView">配置図</button><button class="tab" data-view="settingView">設定</button>
+  </div>
+
+  <section id="cardView" class="view">
+    <div class="card"><div class="meta" id="cardMeta"></div><div class="big" id="cardQ">データを読み込んでください</div><div id="cardA" class="hidden"></div><button id="showAnswer">答えを見る</button><div class="row" style="margin-top:10px"><button class="danger" id="hardBtn">苦手</button><button class="ok" id="goodBtn">覚えた</button></div></div>
+  </section>
+
+  <section id="quizView" class="view hidden">
+    <div class="card"><div class="meta" id="quizMeta"></div><div class="big" id="quizQ">クイズを開始</div><div id="choices"></div><div id="quizResult" class="meta"></div><button class="btn2" id="nextQuiz">次の問題</button></div>
+  </section>
+
+  <section id="searchView" class="view hidden">
+    <div class="card"><input id="searchBox" placeholder="例：医薬局、22階、環境省、会議室、政策統括官"><div class="meta" style="margin-top:8px" id="count"></div><div id="results"></div></div>
+  </section>
+
+  <section id="planView" class="view hidden">
+    <div class="card grid">
+      <div class="toolbar"><input id="planSearch" placeholder="例：4階、26階、環境省、会議室"><select id="planKind"><option value="">すべて</option><option value="配置図">配置図</option><option value="一覧表">一覧表</option><option value="環境省">環境省</option><option value="厚生労働省">厚生労働省</option></select></div>
+      <div class="meta" id="planCount"></div><div class="plans" id="plans"></div>
+    </div>
+    <div class="card viewer hidden" id="planViewer"><div class="source"><b id="viewerTitle"></b><div class="meta" id="viewerMeta"></div></div><p><button class="btn2" id="closeViewer">一覧に戻る</button></p><img id="viewerImg" alt="PDF由来の配置図"></div>
+  </section>
+
+  <section id="settingView" class="view hidden">
+    <div class="card grid">
+      <b>Googleスプレッドシート同期</b>
+      <div class="meta">同期すると、この端末の学習データはスプレッドシート側の内容に置き換わります。PDF反映済みデータへ戻す場合は下の初期化を使います。</div>
+      <input id="sheetUrl" placeholder="公開CSV URL または Apps Script WebアプリURL">
+      <div class="row"><button id="saveUrl">URL保存</button><button class="btn2" id="loadNow">今すぐ同期</button></div>
+      <button class="btn2" id="resetDefault">PDF反映済みデータに戻す</button>
+      <div class="status" id="log"></div>
+    </div>
+    <div class="card grid">
+      <b>手動データ追加</b>
+      <input id="org" placeholder="省庁 例：厚生労働省">
+      <input id="bureau" placeholder="部局 例：医薬局">
+      <input id="section" placeholder="課室 例：医薬安全対策課">
+      <input id="floor" placeholder="階 例：4階">
+      <input id="room" placeholder="会議室・部屋 例：第1会議室">
+      <textarea id="memo" placeholder="メモ・担当業務"></textarea>
+      <button id="addLocal">この端末に追加</button>
+    </div>
+  </section>
+</main>
+<script>
+let data=[], idx=0, currentQuiz=null;
+const sample=[
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'会計課・政策立案参事官室・国際課・医務技監室ほか',階:'11階',会議室:'',メモ:'PDF R6.9.10 階別表より。会計課、政策統括官、健康・生活衛生局関係を収録。'},
+ {省庁:'厚生労働省',部局:'政策統括官',課室:'政策統括室・政策立案参事官室',階:'11階',会議室:'',メモ:'総合政策担当、労使関係担当。'},
+ {省庁:'厚生労働省',部局:'健康・生活衛生局',課室:'がん・疾病対策課、難病対策課、感染症情報室',階:'11階',会議室:'',メモ:'難病対策課はパーキンソン病元患者家族補償金支給総務室を含む。'},
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'大臣室・副大臣室・政務官室・事務次官室・官房長室・秘書課ほか',階:'10階',会議室:'',メモ:'総務課、人事課、業務改革推進室も同階。'},
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'国際課・医務技監室・人事課分室',階:'9階',会議室:'',メモ:'総務課広報室、危機管理・医務技術総括審議官室、厚生科学課。'},
+ {省庁:'厚生労働省',部局:'年金局',課室:'総務課、事業企画課、国際年金課、企業年金・個人年金課、事業管理課',階:'8階',会議室:'',メモ:'厚生労働省会議室、会見室も同階。'},
+ {省庁:'厚生労働省',部局:'健康・生活衛生局',課室:'総務課、生活衛生課、健康課',階:'7階',会議室:'',メモ:'がん・疾病対策課、難病対策課、食品監視安全課。'},
+ {省庁:'厚生労働省',部局:'感染症対策部',課室:'予防接種課',階:'7階',会議室:'',メモ:'7階の厚労省側。'},
+ {省庁:'厚生労働省',部局:'医薬局',課室:'総務課、医薬安全対策課、監視指導・麻薬対策課、医薬品審査管理課、血液対策課',階:'6階',会議室:'',メモ:'医薬品監査管理課、医薬品副作用被害対策室など。'},
+ {省庁:'厚生労働省',部局:'感染症対策部',課室:'企画・検疫課、感染症対策課',階:'6階',会議室:'',メモ:'6階の厚労省側。'},
+ {省庁:'厚生労働省',部局:'障害保健福祉部',課室:'企画課、障害福祉課、精神・障害保健課',階:'5階',会議室:'',メモ:'社会・援護局と同階。'},
+ {省庁:'厚生労働省',部局:'社会・援護局',課室:'総務課、保護課、地域福祉課、福祉基盤課、援護企画課、事業課',階:'4階',会議室:'',メモ:'女性支援室を含む。'},
+ {省庁:'環境省',部局:'地球環境局',課室:'地球温暖化対策課、国際連携課、気候変動科学・適応室、フロン対策室ほか',階:'3階',会議室:'環境第7・第8会議室',メモ:'PDF階別表より。脱炭素ビジネス推進室、環境インフラ担当参事官室も収録。'},
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'会計課厚生管理室',階:'3階',会議室:'共用第6会議室',メモ:'健康相談室、歯科診療室、集団療法室など。'},
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'総務課、行政相談室、審理室、会計課',階:'2階',会議室:'',メモ:'公文書監理・情報公開室、ふくろう保育室。'},
+ {省庁:'厚生労働省',部局:'大臣官房',課室:'会計課管理室・会計課入札室',階:'1階・B1階',会議室:'専用第26会議室',メモ:'B1階に入札室、専用第26会議室。'},
+ {省庁:'厚生労働省',部局:'医政局',課室:'総務課、地域医療計画課、医療経営支援課、看護課、医事課、試験免許室、歯科保健課',階:'20階',会議室:'',メモ:'政策統括官 総合政策担当参事官室も20階。'},
+ {省庁:'厚生労働省',部局:'政策統括官',課室:'統計・情報システム管理、労使関係担当、保健統計室、社会統計室ほか',階:'21階',会議室:'専用第13会議室',メモ:'国際分類情報管理室、情報システム管理室など。'},
+ {省庁:'厚生労働省',部局:'政策統括官',課室:'世帯統計室、人口動態・保健社会統計室',階:'22階',会議室:'環境第1会議室',メモ:'雇用・賃金福祉統計室、賃金福祉統計室。'},
+ {省庁:'環境省',部局:'環境再生・資源循環局',課室:'総務課、廃棄物適正処理推進課、廃棄物規制課、放射性物質汚染廃棄物対策室ほか',階:'23階',会議室:'環境第4会議室',メモ:'循環型社会推進室、リサイクル推進室、浄化槽推進室。'},
+ {省庁:'環境省',部局:'大臣官房',課室:'大臣室、副大臣室、政務官室、事務次官室、官房長室、秘書課、総務課、会計課',階:'24階',会議室:'環境省議室',メモ:'環境省幹部室・官房系。'},
+ {省庁:'環境省',部局:'総合環境政策統括官',課室:'総合政策課、環境経済課、環境影響評価課、環境研究技術室ほか',階:'25階',会議室:'環境第5会議室',メモ:'地域脱炭素推進審議官、地域政策課、地域脱炭素事業推進課。'},
+ {省庁:'環境省',部局:'自然環境局',課室:'総務課、自然環境計画課、国立公園課、自然環境整備課、野生生物課',階:'26階',会議室:'',メモ:'動物愛護管理室、鳥獣保護管理室。'},
+ {省庁:'環境省',部局:'水・大気環境局',課室:'モビリティ環境対策課、海洋環境課、環境管理課、脱炭素モビリティ事業室、海域環境管理室',階:'26階',会議室:'',メモ:'食堂も26階。'}
+];
+const planPages=[
+ {title:'地下3階 配置図',kind:'配置図 厚生労働省',floor:'B3階',src:'plans/page-01.jpg'},
+ {title:'地下2階 配置図',kind:'配置図 厚生労働省',floor:'B2階',src:'plans/page-02.jpg'},
+ {title:'地下1階 配置図',kind:'配置図 厚生労働省',floor:'B1階',src:'plans/page-03.jpg'},
+ {title:'1階 配置図',kind:'配置図 厚生労働省',floor:'1階',src:'plans/page-04.jpg'},
+ {title:'2階 配置図',kind:'配置図 厚生労働省',floor:'2階',src:'plans/page-05.jpg'},
+ {title:'3階 配置図',kind:'配置図 厚生労働省 環境省',floor:'3階',src:'plans/page-06.jpg'},
+ {title:'4階 配置図',kind:'配置図 厚生労働省',floor:'4階',src:'plans/page-07.jpg'},
+ {title:'5階 配置図',kind:'配置図 厚生労働省',floor:'5階',src:'plans/page-08.jpg'},
+ {title:'6階 配置図',kind:'配置図 厚生労働省',floor:'6階',src:'plans/page-09.jpg'},
+ {title:'7階 配置図',kind:'配置図 厚生労働省',floor:'7階',src:'plans/page-10.jpg'},
+ {title:'8階 配置図',kind:'配置図 厚生労働省',floor:'8階',src:'plans/page-11.jpg'},
+ {title:'9階 配置図',kind:'配置図 厚生労働省',floor:'9階',src:'plans/page-12.jpg'},
+ {title:'10階 配置図',kind:'配置図 厚生労働省',floor:'10階',src:'plans/page-13.jpg'},
+ {title:'11階 配置図',kind:'配置図 厚生労働省',floor:'11階',src:'plans/page-14.jpg'},
+ {title:'12階 配置図',kind:'配置図 厚生労働省',floor:'12階',src:'plans/page-15.jpg'},
+ {title:'13階 配置図',kind:'配置図 厚生労働省',floor:'13階',src:'plans/page-16.jpg'},
+ {title:'14階 配置図',kind:'配置図 厚生労働省',floor:'14階',src:'plans/page-17.jpg'},
+ {title:'15階 配置図',kind:'配置図 厚生労働省',floor:'15階',src:'plans/page-18.jpg'},
+ {title:'16階 配置図',kind:'配置図 厚生労働省',floor:'16階',src:'plans/page-19.jpg'},
+ {title:'17階 配置図',kind:'配置図 厚生労働省',floor:'17階',src:'plans/page-20.jpg'},
+ {title:'18階 配置図',kind:'配置図 厚生労働省',floor:'18階',src:'plans/page-21.jpg'},
+ {title:'19階 配置図',kind:'配置図 厚生労働省',floor:'19階',src:'plans/page-22.jpg'},
+ {title:'20階 配置図',kind:'配置図 厚生労働省',floor:'20階',src:'plans/page-23.jpg'},
+ {title:'21階 配置図',kind:'配置図 厚生労働省',floor:'21階',src:'plans/page-24.jpg'},
+ {title:'22階 配置図',kind:'配置図 厚生労働省',floor:'22階',src:'plans/page-25.jpg'},
+ {title:'23階 配置図',kind:'配置図 環境省',floor:'23階',src:'plans/page-26.jpg'},
+ {title:'24階 配置図',kind:'配置図 環境省',floor:'24階',src:'plans/page-27.jpg'},
+ {title:'25階 配置図',kind:'配置図 環境省',floor:'25階',src:'plans/page-28.jpg'},
+ {title:'26階 配置図',kind:'配置図 環境省',floor:'26階',src:'plans/page-29.jpg'},
+ {title:'会議室・凡例',kind:'一覧表 厚生労働省 環境省',floor:'会議室',src:'plans/page-30.jpg'},
+ {title:'会議室一覧',kind:'一覧表 厚生労働省',floor:'会議室',src:'plans/page-31.jpg'},
+ {title:'共用・専用会議室',kind:'一覧表 厚生労働省',floor:'会議室',src:'plans/page-32.jpg'},
+ {title:'会議室補足',kind:'一覧表 厚生労働省 環境省',floor:'会議室',src:'plans/page-33.jpg'},
+ {title:'階別部局表 11階-地下1階',kind:'一覧表 厚生労働省 環境省',floor:'11階 10階 9階 8階 7階 6階 5階 4階 3階 2階 1階 B1階',src:'plans/page-34.jpg'},
+ {title:'階別部局表 19階-12階',kind:'一覧表 厚生労働省',floor:'19階 18階 17階 16階 15階 14階 13階 12階',src:'plans/page-35.jpg'},
+ {title:'階別部局表 26階-20階',kind:'一覧表 厚生労働省 環境省',floor:'26階 25階 24階 23階 22階 21階 20階',src:'plans/page-36.jpg'},
+ {title:'部局一覧 原本 1',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-37.jpg'},
+ {title:'部局一覧 原本 2',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-38.jpg'},
+ {title:'部局一覧 原本 3',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-39.jpg'},
+ {title:'部局一覧 原本 4',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-40.jpg'},
+ {title:'部局一覧 原本 5',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-41.jpg'},
+ {title:'部局一覧 原本 6',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-42.jpg'},
+ {title:'部局一覧 原本 7',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-43.jpg'},
+ {title:'部局一覧 原本 8',kind:'一覧表 厚生労働省',floor:'部局 課室',src:'plans/page-44.jpg'},
+ {title:'環境省 部局配置表 原本 1',kind:'一覧表 環境省',floor:'1階 2階 3階 4階 5階 6階',src:'plans/page-45.jpg'},
+ {title:'環境省 部局配置表 原本 2',kind:'一覧表 環境省',floor:'7階 8階 9階 10階 11階 12階',src:'plans/page-46.jpg'},
+ {title:'環境省 部局配置表 原本 3',kind:'一覧表 環境省',floor:'13階 14階 15階 16階 17階 18階',src:'plans/page-47.jpg'},
+ {title:'環境省 部局配置表 原本 4',kind:'一覧表 環境省',floor:'19階 20階 21階 22階 26階',src:'plans/page-48.jpg'}
+];
+function save(){localStorage.setItem('memoryData',JSON.stringify(data));}
+function loadLocal(){data=JSON.parse(localStorage.getItem('memoryData')||'null')||sample; renderAll();}
+function norm(r){return {省庁:r.省庁||r.org||'',部局:r.部局||r.bureau||'',課室:r.課室||r.section||'',階:r.階||r.floor||'',会議室:r.会議室||r.room||'',メモ:r.メモ||r.memo||''};}
+function csvParse(text){const rows=[];let row=[],v='',q=false;for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(q&&c==='"'&&n==='"'){v+='"';i++;continue}if(c==='"'){q=!q;continue}if(!q&&(c===','||c==='\n'||c==='\r')){if(c==='\r'&&n==='\n')i++;row.push(v);v='';if(c!==','){rows.push(row);row=[]}continue}v+=c}row.push(v);rows.push(row);const h=rows.shift().map(x=>x.trim());return rows.filter(r=>r.some(x=>x)).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||'').trim()]))).map(norm)}
+async function sync(){const url=localStorage.getItem('sheetUrl'); const log=document.getElementById('log'); if(!url){log.textContent='設定にCSV URLを貼ってください。';return} log.textContent='同期中...'; try{const res=await fetch(url); let text=await res.text(); let incoming; try{const j=JSON.parse(text); incoming=(j.data||j).map(norm)}catch(e){incoming=csvParse(text)} if(!incoming.length) throw new Error('データが空です'); data=incoming; save(); renderAll(); log.textContent=`同期完了：${data.length}件`; document.getElementById('syncStatus').textContent=`同期済み：${data.length}件`; }catch(e){log.textContent='同期できませんでした：'+e.message+'\nCSV公開URLか、Apps Scriptのアクセス権を確認してください。';}}
+function label(r){return [r.省庁,r.部局,r.課室].filter(Boolean).join(' / ')}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function orgClass(r){return r.省庁.includes('環境')?'env':'mhlw'}
+function detail(r){return `<div><span class="pill ${orgClass(r)}">${esc(r.省庁)}</span>${r.階?'<span class=pill>'+esc(r.階)+'</span>':''}${r.会議室?'<span class=pill>'+esc(r.会議室)+'</span>':''}</div><p>${esc(r.メモ)}</p>`}
+function drawCard(){if(!data.length)return;let r=data[idx%data.length];cardMeta.textContent=`${idx+1}/${data.length}`;cardQ.textContent=label(r)||'未入力';cardA.innerHTML=detail(r);cardA.classList.add('hidden')}
+function nextCard(){idx=Math.floor(Math.random()*data.length);drawCard()}
+function drawQuiz(){if(data.length<2)return;const r=data[Math.floor(Math.random()*data.length)];const mode=Math.random()<.5?'floor':'dept';let correct=mode==='floor'?(r.階||'未記入'):(r.部局||'未記入');quizQ.textContent=mode==='floor'?`${label(r)} は何階？`:`${r.階||r.会議室||r.メモ} に関係する部局は？`;quizMeta.textContent=r.省庁;let pool=[...new Set(data.map(x=>mode==='floor'?(x.階||'未記入'):(x.部局||'未記入')).filter(Boolean))];let opts=[correct,...pool.filter(x=>x!==correct).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);currentQuiz=correct;choices.innerHTML=opts.map(o=>`<button class="answer">${esc(o)}</button>`).join('');quizResult.textContent='';[...choices.children].forEach(b=>b.onclick=()=>{quizResult.textContent=b.textContent===currentQuiz?'正解！':'不正解。正解：'+currentQuiz;b.style.background=b.textContent===currentQuiz?'#e7f6ed':'#fce8e5'})}
+function renderSearch(){let q=searchBox.value.toLowerCase();let arr=data.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));count.textContent=`${arr.length}件 / 全${data.length}件`;results.innerHTML=arr.slice(0,100).map(r=>`<div class=listitem><b>${esc(label(r))}</b>${detail(r)}</div>`).join('')}
+function renderPlans(){let q=planSearch.value.toLowerCase(), k=planKind.value;let arr=planPages.filter(p=>(!k||p.kind.includes(k))&&(p.title+p.kind+p.floor).toLowerCase().includes(q));planCount.textContent=`${arr.length}件 / 全${planPages.length}件`;plans.innerHTML=arr.map((p,i)=>`<button class="plan" data-src="${esc(p.src)}" data-title="${esc(p.title)}" data-meta="${esc(p.kind+' / '+p.floor)}"><img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy"><b>${esc(p.title)}</b><div class="meta">${esc(p.kind)}<br>${esc(p.floor)}</div></button>`).join('');[...plans.children].forEach(b=>b.onclick=()=>{viewerTitle.textContent=b.dataset.title;viewerMeta.textContent=b.dataset.meta;viewerImg.src=b.dataset.src;planViewer.classList.remove('hidden');planViewer.scrollIntoView({behavior:'smooth',block:'start'});})}
+function renderAll(){drawCard();drawQuiz();renderSearch();renderPlans();}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));document.getElementById(t.dataset.view).classList.remove('hidden')});
+showAnswer.onclick=()=>cardA.classList.toggle('hidden');hardBtn.onclick=nextCard;goodBtn.onclick=nextCard;nextQuiz.onclick=drawQuiz;searchBox.oninput=renderSearch;planSearch.oninput=renderPlans;planKind.onchange=renderPlans;closeViewer.onclick=()=>planViewer.classList.add('hidden');
+saveUrl.onclick=()=>{localStorage.setItem('sheetUrl',sheetUrl.value.trim());log.textContent='URLを保存しました。'};loadNow.onclick=sync;resetDefault.onclick=()=>{data=[...sample];save();renderAll();log.textContent='PDF反映済みデータに戻しました。'};
+addLocal.onclick=()=>{data.push(norm({省庁:org.value,部局:bureau.value,課室:section.value,階:floor.value,会議室:room.value,メモ:memo.value}));save();renderAll();};
+sheetUrl.value=localStorage.getItem('sheetUrl')||'';loadLocal(); if(sheetUrl.value) sync();
+</script>
+</body></html>
